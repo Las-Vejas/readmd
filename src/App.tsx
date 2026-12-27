@@ -247,7 +247,7 @@ function Editor({ fonts }: { fonts: Record<FontId, FontPair> }) {
     <div className="app">
       <nav className="shelf" aria-label="Projects">
         <div>
-          <h1>readmd</h1>
+          <h1><img src="./icon.svg" alt="" />readmd</h1>
           <p>readme headers, one theme.</p>
         </div>
         <ul>

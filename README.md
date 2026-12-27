@@ -15,6 +15,7 @@
   <a href="https://github.com/las-vejas/readmd/commits"><img src="https://flat.badgen.net/github/last-commit/las-vejas/readmd?labelColor=0E2A1E&#38;color=177A48" alt="last commit"></a>
 </p>
 <p>
+  <a href="https://readmd.vejas.zip"><b>readmd.vejas.zip</b></a> &nbsp;&nbsp;
   <a href="https://vejas.zip"><b>vejas.zip</b></a>
 </p>
 <!-- readmd:end -->
@@ -78,6 +79,10 @@ npm run dev
 | `npm run deploy` | Builds and deploys to Cloudflare. Change the name and domain in `wrangler.jsonc` first |
 | `npm run tools` | Rebuilds the badge list after you edit `scripts/build-tools.mjs` |
 
-## Credits
+Every push to `main` runs the tests and deploys. In a fork, add `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` as repository secrets for that to work.
+
+## License and credits
+
+readmd is available under the [MIT license](LICENSE).
 
 Icons come from [Simple Icons](https://simpleicons.org) (CC0) and [Devicon](https://devicon.dev) (MIT). Logos are trademarks of their owners. The interface is styled after [wack.club](https://wack.club).
