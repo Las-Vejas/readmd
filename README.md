@@ -3,40 +3,77 @@
   <source media="(prefers-color-scheme: dark)" srcset="assets/readme-header-dark.svg">
   <img src="assets/readme-header-light.svg" alt="readmd: README headers that all share one theme" width="100%">
 </picture>
+
+<p>
+  <img src="assets/readme-badge-typescript.svg" alt="TypeScript" height="28">
+  <img src="assets/readme-badge-react.svg" alt="React" height="28">
+  <img src="assets/readme-badge-vite.svg" alt="Vite" height="28">
+  <img src="assets/readme-badge-cloudflareworkers.svg" alt="Cloudflare Workers" height="28">
+</p>
+<p>
+  <a href="https://readmd.vejas.zip"><b>Open readmd</b></a>
+</p>
 <!-- readmd:end -->
 
-Write a project's name, tagline, badges and links, and readmd draws a header image for its README. The theme (colors, typeface, pattern, layout) is shared by every project, so changing it once restyles them all. Each project's pattern is generated from its name, so no two look the same.
+Writing a nice header for every README is tedious, and they never quite match. In readmd you design one theme, and every project gets a header in that style.
 
-## Run it
+![The readmd editor, with a list of projects, the header settings and a live preview](assets/screenshot.png)
+
+## What it does
+
+- **One theme for everything.** Set the colors, typeface, pattern and layout once. Change them later and every project follows.
+- **A pattern per project.** The artwork is drawn from the project's name, so your headers match without being identical.
+- **Light and dark.** Each header comes in two versions, and GitHub shows the one that fits the reader's appearance.
+- **Badges for 184 tools.** Languages, frameworks and apps, from Python to KiCad and Fusion 360, each in its own color.
+- **The rest of the README too.** Edit the Markdown below the header with a live preview.
+
+![Six headers for one project, each in a different preset](assets/presets.png)
+
+## Get started
+
+Open **[readmd.vejas.zip](https://readmd.vejas.zip)**, name your project and pick a theme. Then choose how to get the header into your repo:
+
+| | How | Good for |
+|---|---|---|
+| **GitHub** | Connect with an access token, pull your READMEs, then push or open pull requests | Many repos at once |
+| **Local folder** | Choose **open repo folder**, then **save** (Chrome or Edge) | A repo you're working in |
+| **By hand** | **download images**, unzip them into the repo, then **copy markdown** | Any browser |
+
+The header sits between two `readmd` comments. Saving again replaces only what's between them and leaves your own text alone.
+
+<details>
+<summary><b>How sending to GitHub works</b></summary>
+
+<br>
+
+1. Choose **github** and follow the link to create an access token. It needs write access to contents and pull requests.
+2. Select repos and choose **pull readmes**. Each one becomes a project. A title that only repeats the repo's name is removed, because the header shows it.
+3. Edit any you like, then choose **open pull requests** or **push**.
+
+Each repo gets one commit, with its README and images. If a README changed on GitHub after you pulled it, readmd stops instead of overwriting it. Sending again while a readmd pull request is open adds a commit to that pull request.
+
+</details>
+
+## Privacy
+
+readmd has no server of its own. Projects and your theme stay in your browser, and **back up** saves them to a file. An access token is sent only to GitHub, is forgotten when you close the tab unless you choose to remember it, and is never part of a backup.
+
+If you turn on the live GitHub badges, such as stars or license, those images load from [badgen.net](https://badgen.net) and only work for public repos.
+
+## Run it yourself
 
 ```sh
 npm install
 npm run dev
 ```
 
-`npm test` runs the tests and `npm run build` writes a static site to `dist`. There is no server of its own: projects and the theme are kept in your browser. Use **back up** to save them to a file.
+| Command | What it does |
+|---|---|
+| `npm test` | Runs the tests |
+| `npm run build` | Builds the static site into `dist` |
+| `npm run deploy` | Builds and deploys to Cloudflare. Change the name and domain in `wrangler.jsonc` first |
+| `npm run tools` | Rebuilds the badge list after you edit `scripts/build-tools.mjs` |
 
-## Update your GitHub repos
+## Credits
 
-1. Choose **github**, follow the link to create an access token, and paste it in. It needs write access to contents and pull requests.
-2. Select repos and choose **pull readmes**. Each one becomes a project. A `# Title` that only repeats the repo's name is dropped, because the header shows it.
-3. Edit any you like, then choose **open pull requests** or **push**. Each repo gets one commit with its README and its images.
-
-If a README changed on GitHub after you pulled it, readmd stops instead of overwriting it. Sending again while a readmd pull request is open adds a commit to it.
-
-The token is sent only to GitHub. It is forgotten when you close the tab unless you choose to remember it, and is never included in a backup.
-
-## Put a header in one repo by hand
-
-- **Chrome or Edge:** choose **open repo folder**, edit, then **save**. This writes `README.md` and its images in `assets`.
-- **Any browser:** choose **download images**, unzip them into the repo, then **copy markdown** and paste it at the top of the README.
-
-The header sits between `readmd:start` and `readmd:end` comments, so saving again replaces only the header and keeps the text below it. After you change the theme, save or send each repo again to update its images.
-
-## Badges
-
-**Built with** badges cover languages, frameworks and apps, from Python to KiCad and Fusion 360, each in its own color. They are drawn by readmd and saved in the repo's `assets` folder, so they work in private repos too. Under **theme for all** you can switch them to [shields.io](https://shields.io) instead, except for logos it lacks. To add a tool, edit `scripts/build-tools.mjs` and run `npm run tools`.
-
-**Live GitHub badges** (stars, license and so on) are loaded from [badgen.net](https://badgen.net) and only work for public repos.
-
-Icons come from [Simple Icons](https://simpleicons.org) (CC0) and [Devicon](https://devicon.dev) (MIT). Logos are trademarks of their owners.
+Icons come from [Simple Icons](https://simpleicons.org) (CC0) and [Devicon](https://devicon.dev) (MIT). Logos are trademarks of their owners. The interface is styled after [wack.club](https://wack.club).
