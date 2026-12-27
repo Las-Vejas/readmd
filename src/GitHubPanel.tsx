@@ -25,7 +25,24 @@ export function GitHubPanel(props: Props) {
   )
 }
 
+const installUrl = (slug: string) => `https://github.com/apps/${slug}/installations/new`
+
 function Connect({ github }: { github: GitHub }) {
+  const [byToken, setByToken] = useState(false)
+  if (github.loading && !byToken) return <p className="dim" role="status">checking your sign-in…</p>
+  if (!github.app || byToken) return <TokenForm github={github} onBack={github.app ? () => setByToken(false) : undefined} />
+  return (
+    <div className="connect">
+      <p>pull the readmes from your repos, give them all the same header, and send them back as commits or pull requests.</p>
+      {github.error && <p className="warning" role="alert">{github.error}</p>}
+      <a className="link-button" href="/auth/login">sign in with github</a>
+      <small>readmd can read and change files and pull requests, only in the repos you choose. nothing is sent until you confirm it.</small>
+      <button className="quiet" onClick={() => setByToken(true)}>use an access token instead</button>
+    </div>
+  )
+}
+
+function TokenForm({ github, onBack }: { github: GitHub; onBack?: () => void }) {
   const [token, setToken] = useState('')
   const [remember, setRemember] = useState(false)
   return (
@@ -51,7 +68,10 @@ function Connect({ github }: { github: GitHub }) {
       </label>
       <small>the token is sent only to github. unless you tick the box, it’s forgotten when you close this tab.</small>
       {github.error && <p className="warning" role="alert">{github.error}</p>}
-      <button disabled={github.loading || !token.trim()}>{github.loading ? 'connecting…' : 'connect'}</button>
+      <div className="row">
+        <button disabled={github.loading || !token.trim()}>{github.loading ? 'connecting…' : 'connect'}</button>
+        {onBack && <button type="button" className="quiet" onClick={onBack}>back</button>}
+      </div>
     </form>
   )
 }
@@ -59,7 +79,8 @@ function Connect({ github }: { github: GitHub }) {
 function Repos({ github, projects, statuses, progress, onPull, onSend, onOpen }: Props) {
   const [filter, setFilter] = useState('')
   const [picked, setPicked] = useState<Set<string>>(new Set())
-  const { repos, connection } = github
+  const { repos, connection, app } = github
+  const install = connection!.kind === 'app' && app ? installUrl(app.slug) : ''
   const shown = repos.filter((r) => `${r.fullName} ${r.description}`.toLowerCase().includes(filter.trim().toLowerCase()))
   const chosen = repos.filter((r) => picked.has(r.fullName))
   const ready = chosen.map((r) => projects.find((p) => linkedTo(p, r.fullName))).filter((p) => p !== undefined)
@@ -77,8 +98,9 @@ function Repos({ github, projects, statuses, progress, onPull, onSend, onOpen }:
     <>
       <div className="row">
         <span className="dim">connected as {connection!.login}</span>
+        {install && <a className="link-button" href={install}>choose repos</a>}
         <button className="quiet" onClick={github.refresh} disabled={busy || github.loading}>{github.loading ? 'refreshing…' : 'refresh'}</button>
-        <button className="danger" onClick={github.disconnect} disabled={busy}>disconnect</button>
+        <button className="danger" onClick={github.disconnect} disabled={busy}>{connection!.kind === 'app' ? 'sign out' : 'disconnect'}</button>
       </div>
       {github.error && <p className="warning" role="alert">{github.error}</p>}
 
@@ -122,7 +144,7 @@ function Repos({ github, projects, statuses, progress, onPull, onSend, onOpen }:
         })}
       </ul>
       {!shown.length && !github.loading && (
-        <p className="dim">{repos.length ? 'no repos match that filter.' : 'this token can’t write to any repos. create one with access to the repos you want.'}</p>
+        <p className="dim">{repos.length ? 'no repos match that filter.' : install ? 'readmd can’t see any repos yet. use “choose repos” to pick which ones, or all of them.' : 'this token can’t write to any repos. create one with access to the repos you want.'}</p>
       )}
     </>
   )

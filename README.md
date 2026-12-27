@@ -40,7 +40,7 @@ Open **[readmd.vejas.zip](https://readmd.vejas.zip)**, name your project and pic
 
 | | How | Good for |
 |---|---|---|
-| **GitHub** | Connect with an access token, pull your READMEs, then push or open pull requests | Many repos at once |
+| **GitHub** | Sign in, pull your READMEs, then push or open pull requests | Many repos at once |
 | **Local folder** | Choose **open repo folder**, then **save** (Chrome or Edge) | A repo you're working in |
 | **By hand** | **download images**, unzip them into the repo, then **copy markdown** | Any browser |
 
@@ -51,7 +51,7 @@ The header sits between two `readmd` comments. Saving again replaces only what's
 
 <br>
 
-1. Choose **github** and follow the link to create an access token. It needs write access to contents and pull requests.
+1. Choose **github**, sign in, then **choose repos** to pick which ones readmd can use. You can also use an access token with write access to contents and pull requests.
 2. Select repos and choose **pull readmes**. Each one becomes a project. A title that only repeats the repo's name is removed, because the header shows it.
 3. Edit any you like, then choose **open pull requests** or **push**.
 
@@ -61,7 +61,9 @@ Each repo gets one commit, with its README and images. If a README changed on Gi
 
 ## Privacy
 
-readmd has no server of its own. Projects and your theme stay in your browser, and **back up** saves them to a file. An access token is sent only to GitHub, is forgotten when you close the tab unless you choose to remember it, and is never part of a backup.
+Projects and your theme stay in your browser, and **back up** saves them to a file. Your READMEs go straight between your browser and GitHub.
+
+Signing in with GitHub passes through a small Cloudflare Worker ([`worker/index.ts`](worker/index.ts)), because GitHub requires a server for that step. It doesn't store or log anything: your sign-in is kept in a cookie in your browser that page scripts can't read, and **sign out** revokes it. If you use an access token instead, it is sent only to GitHub and forgotten when you close the tab unless you choose to remember it. Neither is ever part of a backup.
 
 If you turn on the live GitHub badges, such as stars or license, those images load from [badgen.net](https://badgen.net) and only work for public repos.
 
@@ -80,6 +82,8 @@ npm run dev
 | `npm run tools` | Rebuilds the badge list after you edit `scripts/build-tools.mjs` |
 
 Every push to `main` runs the tests and deploys. In a fork, add `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` as repository secrets for that to work.
+
+**Sign in with GitHub** needs your own [GitHub App](https://github.com/settings/apps/new) with write access to contents and pull requests, and `/auth/callback` on your domain as its callback URL. Put its client ID and short name in `wrangler.jsonc`, then run `npx wrangler secret put GITHUB_CLIENT_SECRET`. Without it, and under `npm run dev`, readmd asks for an access token instead.
 
 ## License and credits
 

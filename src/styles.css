@@ -24,7 +24,7 @@ button, input, textarea { font: inherit; color: inherit; }
 .splash { max-width: 56rem; margin: 0 auto; padding: 32px; color: var(--dim); }
 
 /* Buttons are bracketed text that inverts on hover and focus. */
-button, .file-button {
+button, .file-button, .link-button {
   --tone: var(--accent);
   padding: 0;
   border: 0;
@@ -33,9 +33,9 @@ button, .file-button {
   cursor: pointer;
   white-space: nowrap;
 }
-button::before, .file-button::before { content: '['; content: '[' / ''; }
-button::after, .file-button::after { content: ']'; content: ']' / ''; }
-button:is(:hover, :focus-visible), .file-button:is(:hover, :focus-within) { background: var(--tone); color: #000; outline: none; }
+button::before, .file-button::before, .link-button::before { content: '['; content: '[' / ''; }
+button::after, .file-button::after, .link-button::after { content: ']'; content: ']' / ''; }
+button:is(:hover, :focus-visible), .github .link-button:is(:hover, :focus-visible), .file-button:is(:hover, :focus-within) { background: var(--tone); color: #000; outline: none; }
 button:disabled { background: none; color: var(--off); cursor: default; }
 .quiet { --tone: var(--dim); }
 .danger { --tone: var(--red); justify-self: start; }
@@ -131,7 +131,8 @@ fieldset .segments { margin-left: -8px; }
 .github > * { max-width: 860px; }
 .github h2 { margin: 0 0 8px; font-size: 16px; }
 .dim { color: var(--dim); }
-:is(.github, .actions) a { color: var(--accent); text-underline-offset: 2px; }
+.link-button { text-decoration: none; }
+:is(.github, .actions) a:not(.link-button) { color: var(--accent); text-underline-offset: 2px; }
 .connect { display: grid; gap: 16px; justify-items: start; max-width: 60ch; }
 .connect p { margin: 0; }
 .connect .field { width: 100%; }

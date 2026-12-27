@@ -24,11 +24,11 @@ export class GitHubError extends Error {
 export class ConflictError extends GitHubError {}
 
 function explain(status: number, message: string, headers: Headers) {
-  if (status === 401) return 'github rejected the token. it may have expired or been revoked.'
+  if (status === 401) return 'github rejected the sign-in. it may have expired or been revoked.'
   if (status === 429 || (status === 403 && (headers.get('x-ratelimit-remaining') === '0' || /rate limit/i.test(message))))
     return 'github’s rate limit was reached. wait a while, then try again.'
-  if (status === 403) return 'the token isn’t allowed to do this. it needs write access to contents and pull requests on this repo.'
-  if (status === 404) return 'not found. the repo may be gone, or the token can’t see it.'
+  if (status === 403) return 'readmd isn’t allowed to do this. it needs write access to contents and pull requests on this repo.'
+  if (status === 404) return 'not found. the repo may be gone, or readmd can’t see it.'
   return `github said: ${message || status}`
 }
 
@@ -75,11 +75,30 @@ export async function listRepos(token: string): Promise<Repo[]> {
   const repos: Repo[] = []
   for (let page = 1; ; page++) {
     const batch: Json[] = await request(token, `/user/repos?per_page=100&sort=pushed&page=${page}`)
-    for (const r of batch)
-      if (r.permissions?.push && !r.archived)
-        repos.push({ fullName: r.full_name, name: r.name, description: r.description ?? '', private: r.private })
+    repos.push(...writable(batch))
     if (batch.length < 100) return repos
   }
+}
+
+const writable = (batch: Json[]): Repo[] =>
+  batch
+    .filter((r) => r.permissions?.push && !r.archived)
+    .map((r) => ({ fullName: r.full_name, name: r.name, description: r.description ?? '', private: r.private }))
+
+/** The same, when signed in through the GitHub App: only repos it has been installed on. */
+export async function listAppRepos(token: string): Promise<Repo[]> {
+  const found: { repo: Repo; pushed: string }[] = []
+  const { installations } = await request(token, '/user/installations?per_page=100')
+  for (const { id, suspended_at } of installations) {
+    if (suspended_at) continue
+    for (let page = 1; ; page++) {
+      const { repositories } = await request(token, `/user/installations/${id}/repositories?per_page=100&page=${page}`)
+      const pushed = new Map<string, string>(repositories.map((r: Json) => [r.full_name, r.pushed_at ?? '']))
+      for (const repo of writable(repositories)) found.push({ repo, pushed: pushed.get(repo.fullName)! })
+      if (repositories.length < 100) break
+    }
+  }
+  return found.sort((a, b) => b.pushed.localeCompare(a.pushed)).map((f) => f.repo)
 }
 
 export interface PulledReadme {

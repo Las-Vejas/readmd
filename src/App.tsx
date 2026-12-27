@@ -12,7 +12,7 @@ import { initialState, linkedTo, newProject, parseRepo, readState, type Project,
 import { dropRepeatedTitle, fullReadme, headerMarkdown, stripHeader } from './lib/readme'
 import { canOpenFolders, changedOnDisk, openRepo, saveRepo, type OpenRepo } from './lib/repo'
 import type { FontId, Mode, Theme } from './lib/theme'
-import { useGitHub } from './useGitHub'
+import { returned, useGitHub } from './useGitHub'
 
 const STORAGE_KEY = 'readmd:v1'
 
@@ -61,7 +61,7 @@ function Editor({ fonts }: { fonts: Record<FontId, FontPair> }) {
   const [repos, setRepos] = useState<Record<string, OpenRepo>>({})
   const [notice, setNotice] = useState<Notice | null>(null)
   const [busy, setBusy] = useState(false)
-  const [view, setView] = useState<'editor' | 'github'>('editor')
+  const [view, setView] = useState<'editor' | 'github'>(returned ? 'github' : 'editor')
   const [statuses, setStatuses] = useState<Record<string, RepoStatus>>({})
   const [progress, setProgress] = useState('')
   const github = useGitHub()
@@ -166,7 +166,6 @@ function Editor({ fonts }: { fonts: Record<FontId, FontPair> }) {
   async function pull(list: Repo[]) {
     const again = list.filter((r) => projects.some((p) => linkedTo(p, r.fullName)))
     if (again.length && !confirm(`${again.length} of these ${again.length > 1 ? 'are' : 'is'} already pulled. Replace the README text in readmd with the version on GitHub?\n\n${again.map((r) => r.fullName).join('\n')}`)) return
-    const token = github.connection!.token
     const queue = [...list]
     let done = 0
     let failed = 0
@@ -175,7 +174,7 @@ function Editor({ fonts }: { fonts: Record<FontId, FontPair> }) {
       for (let r = queue.shift(); r; r = queue.shift()) {
         const repo = r
         try {
-          const file = await pullReadme(token, repo.fullName)
+          const file = await pullReadme(await github.getToken(), repo.fullName)
           const body = dropRepeatedTitle(stripHeader(file.text), repo.name)
           const source = { repo: repo.fullName, path: file.path, sha: file.sha, sentSha: null, private: repo.private }
           setState((s) => {
@@ -202,7 +201,6 @@ function Editor({ fonts }: { fonts: Record<FontId, FontPair> }) {
     const names = list.map((p) => p.github!.repo).join('\n')
     const what = sendMode === 'pr' ? 'Open or update a pull request in' : 'Commit straight to the default branch of'
     if (!confirm(`${what} ${list.length > 1 ? `these ${list.length} repos` : 'this repo'}?\n\n${names}`)) return
-    const token = github.connection!.token
     let failed = 0
     let unchanged = 0
     // One at a time: GitHub throttles bursts of writes.
@@ -211,7 +209,7 @@ function Editor({ fonts }: { fonts: Record<FontId, FontPair> }) {
       setProgress(`sending ${i + 1} of ${list.length}…`)
       try {
         const files = { readme: fullReadme(p, theme), images: headerImages(p, theme, pair) }
-        const sent = await sendReadme(token, source, files, sendMode)
+        const sent = await sendReadme(await github.getToken(), source, files, sendMode)
         if (sent.kind === 'unchanged') unchanged++
         setState((s) => ({
           ...s,

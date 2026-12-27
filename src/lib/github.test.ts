@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { fakeGitHub } from './fakeGitHub'
-import { ConflictError, pullReadme, sendReadme } from './github'
+import { ConflictError, listAppRepos, pullReadme, sendReadme } from './github'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -66,10 +66,22 @@ it('removes its own unused badges and nothing else', async () => {
   expect(Object.keys(hub.read('main')).sort()).toEqual(['README.md', 'assets/photo.svg', 'assets/readme-badge-kicad.svg', 'docs/readme-badge-rust.svg'])
 })
 
+it('lists writable repos from every active installation, newest first', async () => {
+  const repo = (full_name: string, pushed_at: string, extra = {}) => ({ full_name, name: full_name.split('/')[1], pushed_at, private: false, permissions: { push: true }, ...extra })
+  const pages: Record<string, unknown> = {
+    '/user/installations?per_page=100': { installations: [{ id: 1 }, { id: 2 }, { id: 3, suspended_at: 'x' }] },
+    '/user/installations/1/repositories?per_page=100&page=1': { repositories: Array.from({ length: 100 }, (_, i) => repo(`me/r${i}`, '2025', { archived: i > 0 })) },
+    '/user/installations/1/repositories?per_page=100&page=2': { repositories: [repo('me/last', '2024'), repo('me/readonly', '2026', { permissions: { push: false } })] },
+    '/user/installations/2/repositories?per_page=100&page=1': { repositories: [repo('org/new', '2026')] },
+  }
+  vi.stubGlobal('fetch', async (url: string) => new Response(JSON.stringify(pages[url.replace('https://api.github.com', '')])))
+  expect((await listAppRepos('t')).map((r) => r.fullName)).toEqual(['org/new', 'me/r0', 'me/last'])
+})
+
 it('explains protected branches, other formats and bad tokens', async () => {
   const { source } = await setup({ 'README.md': 'old' }, { protect: true })
   await expect(sendReadme('t', source, files, 'push')).rejects.toThrow('try a pull request')
   await expect(setup({ 'README.rst': 'x' })).rejects.toThrow('only edits markdown')
   vi.stubGlobal('fetch', async () => new Response('{}', { status: 401 }))
-  await expect(pullReadme('t', 'me/app')).rejects.toThrow('rejected the token')
+  await expect(pullReadme('t', 'me/app')).rejects.toThrow('rejected the sign-in')
 })
