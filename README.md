@@ -67,6 +67,8 @@ Signing in with GitHub passes through a small Cloudflare Worker ([`worker/index.
 
 If you turn on the live GitHub badges, such as stars or license, those images load from [badgen.net](https://badgen.net) and only work for public repos.
 
+[readmd.vejas.zip](https://readmd.vejas.zip) counts page views with [Umami](https://umami.is), running on my own server at `analytics.homeless.gay`. A page view includes the page address without anything after `?` or `#`, the site you came from, and your browser, language, screen size and country. It never includes your READMEs, repo names or sign-in. Copies you run yourself aren't counted.
+
 ## Run it yourself
 
 ```sh
