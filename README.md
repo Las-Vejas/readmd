@@ -1,7 +1,7 @@
 <!-- readmd:start -->
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/readme-header-dark.svg">
-  <img src="assets/readme-header-light.svg" alt="readmd: README headers that all share one theme" width="100%">
+  <img src="assets/readme-header-light.svg" alt="readmd: A readme file beautifier" width="100%">
 </picture>
 
 <p>
@@ -11,7 +11,11 @@
   <img src="assets/readme-badge-cloudflareworkers.svg" alt="Cloudflare Workers" height="28">
 </p>
 <p>
-  <a href="https://readmd.vejas.zip"><b>Open readmd</b></a>
+  <a href="https://github.com/las-vejas/readmd/stargazers"><img src="https://flat.badgen.net/github/stars/las-vejas/readmd?labelColor=0E2A1E&#38;color=177A48" alt="stars"></a>
+  <a href="https://github.com/las-vejas/readmd/commits"><img src="https://flat.badgen.net/github/last-commit/las-vejas/readmd?labelColor=0E2A1E&#38;color=177A48" alt="last commit"></a>
+</p>
+<p>
+  <a href="https://vejas.zip"><b>vejas.zip</b></a>
 </p>
 <!-- readmd:end -->
 
