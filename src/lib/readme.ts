@@ -1,6 +1,7 @@
 import { escapeXml } from './header'
 import { BADGES, parseRepo, type BadgeId, type Project } from './project'
 import type { Theme } from './theme'
+import { BADGE_HEIGHT, getTool, shieldsUrl, toolFile } from './tools'
 
 export const START = '<!-- readmd:start -->'
 export const END = '<!-- readmd:end -->'
@@ -16,10 +17,20 @@ const ENDPOINTS: Record<BadgeId, (repo: string) => { image: string; href: string
 }
 
 /** Badges and links: the part of the header that has to stay HTML to be clickable. */
-export function extrasHtml(project: Project, theme: Theme) {
+export function extrasHtml(project: Project, theme: Theme, toolSrc = (slug: string) => `assets/${toolFile(slug)}`) {
   const align = theme.layout === 'center' ? ' align="center"' : ''
   const repo = parseRepo(project.repo)
   const blocks: string[] = []
+  if (project.tools.length) {
+    // Shields' badges are 20px tall; drawn ones beside them match that.
+    const height = theme.toolBadges === 'shields' ? 20 : BADGE_HEIGHT
+    const tools = project.tools.map((slug) => {
+      const tool = getTool(slug)!
+      const url = shieldsUrl(tool, theme)
+      return `  <img src="${url ? escapeXml(url) : toolSrc(slug)}" alt="${escapeXml(tool.title)}" height="${height}">`
+    })
+    blocks.push(`<p${align}>\n${tools.join('\n')}\n</p>`)
+  }
   if (repo && project.badges.length) {
     const query = `labelColor=${theme.dark.bg.slice(1)}&color=${theme.light.accent.slice(1)}`
     const badges = project.badges.map((id) => {

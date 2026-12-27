@@ -1,4 +1,5 @@
-import { CORNERS, FONTS, HEIGHTS, LAYOUTS, PATTERNS, PRESETS, type Palette, type Theme } from './theme'
+import { CORNERS, FONTS, HEIGHTS, LAYOUTS, PATTERNS, PRESETS, TOOL_BADGES, type Palette, type Theme } from './theme'
+import { getTool } from './tools'
 
 export const BADGES = {
   license: 'license',
@@ -31,6 +32,8 @@ export interface Project {
   /** owner/name on GitHub, used by the badges. */
   repo: string
   badges: BadgeId[]
+  /** Slugs of tool badges, in display order. */
+  tools: string[]
   links: Link[]
   /** Everything in the README below the header. */
   body: string
@@ -48,13 +51,13 @@ export interface State {
 export function newProject(fields: Partial<Project> = {}): Project {
   return {
     id: crypto.randomUUID(), name: 'my-project', tagline: 'What it does, in one sentence',
-    icon: '', repo: '', badges: [], links: [], body: '', shuffle: 0, ...fields,
+    icon: '', repo: '', badges: [], tools: [], links: [], body: '', shuffle: 0, ...fields,
   }
 }
 
 export function initialState(): State {
   const project = newProject()
-  return { theme: PRESETS[0].theme, projects: [project], activeId: project.id }
+  return { theme: { ...PRESETS[0].theme, toolBadges: 'drawn' }, projects: [project], activeId: project.id }
 }
 
 /** Accepts owner/name or any GitHub URL; returns owner/name or ''. */
@@ -104,6 +107,7 @@ export function readState(raw: unknown): State | null {
       icon: /^data:image\//.test(str(p.icon)) ? str(p.icon) : '',
       repo: str(p.repo),
       badges: (Object.keys(BADGES) as BadgeId[]).filter((b) => Array.isArray(p.badges) && p.badges.includes(b)),
+      tools: [...new Set((Array.isArray(p.tools) ? p.tools : []).filter((t) => typeof t === 'string' && getTool(t)))],
       links: (Array.isArray(p.links) ? p.links : []).map((l) => ({ label: str(obj(l).label), url: str(obj(l).url) })),
       body: str(p.body),
       shuffle: Number.isInteger(p.shuffle) ? (p.shuffle as number) : 0,
@@ -119,6 +123,7 @@ export function readState(raw: unknown): State | null {
       corners: key(t.corners, CORNERS, base.corners),
       light: palette(t.light, base.light),
       dark: palette(t.dark, base.dark),
+      toolBadges: key(t.toolBadges, TOOL_BADGES, 'drawn'),
     },
     projects,
     activeId: projects.some((p) => p.id === source.activeId) ? str(source.activeId) : projects[0].id,

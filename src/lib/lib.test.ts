@@ -1,17 +1,19 @@
 import { readFileSync } from 'node:fs'
 import opentype from 'opentype.js'
 import { describe, expect, it } from 'vitest'
+import { headerImages } from './files'
 import { fitName, missingGlyphs, renderHeader } from './header'
 import { newProject, parseRepo, readState, initialState } from './project'
 import { END, START, dropRepeatedTitle, fullReadme, headerMarkdown, stripHeader } from './readme'
 import { LAYOUTS, PATTERNS, PRESETS, HEIGHTS, contrast, type LayoutId, type PatternId, type HeightId } from './theme'
+import { TOOLS, TOOL_FILE, findTools, getTool, renderTool, shieldsUrl, toolFile } from './tools'
 
 const font = (w: number) => {
   const b = readFileSync(`node_modules/@fontsource/bricolage-grotesque/files/bricolage-grotesque-latin-${w}-normal.woff`)
   return opentype.parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.length) as ArrayBuffer)
 }
 const fonts = { display: font(700), text: font(400) }
-const theme = PRESETS[0].theme
+const theme = { ...PRESETS[0].theme, toolBadges: 'drawn' as const }
 
 describe('header', () => {
   it.each(Object.keys(LAYOUTS) as LayoutId[])('draws every pattern and height without bad numbers: %s', (layout) => {
@@ -58,6 +60,49 @@ describe('readme', () => {
   })
   it('links badges to the parsed repo', () => {
     expect(headerMarkdown(p, theme)).toContain('flat.badgen.net/github/stars/a/b?')
+  })
+})
+
+describe('tools', () => {
+  it('draws every badge with readable text', () => {
+    expect(new Set(TOOLS.map((t) => t.slug)).size).toBe(TOOLS.length)
+    for (const t of TOOLS) {
+      const svg = renderTool(t, theme, fonts)
+      expect(svg).not.toMatch(/NaN|undefined/)
+      expect(toolFile(t.slug)).toMatch(TOOL_FILE)
+      expect(missingGlyphs(fonts.display, t.title)).toEqual([])
+    }
+  })
+  it('finds tools by name, nickname and group', () => {
+    const slugs = (q: string) => findTools(q).map((t) => t.slug)
+    expect(slugs('fusion 360')).toEqual(['fusion'])
+    expect(slugs('cpp')).toContain('cplusplus')
+    expect(slugs('c#')).toEqual(['csharp'])
+    expect(slugs('hardware')).toContain('kicad')
+  })
+  it('references exactly the files it makes', () => {
+    const p = newProject({ tools: ['kicad', 'fusion'] })
+    const used = [...headerMarkdown(p, theme).matchAll(/assets\/([\w-]+\.svg)/g)].map((m) => m[1]).sort()
+    expect(Object.keys(headerImages(p, theme, fonts)).sort()).toEqual(used)
+  })
+})
+
+describe('shields.io badges', () => {
+  const shields = { ...theme, toolBadges: 'shields' as const }
+  const url = (slug: string) => shieldsUrl(getTool(slug)!, shields)
+  it('escapes names and passes color and logo', () => {
+    expect(url('kicad')).toBe('https://img.shields.io/badge/KiCad-314CB0?style=flat&logo=kicad&logoColor=ffffff')
+    expect(url('scikitlearn')).toContain('/badge/scikit--learn-')
+    expect(url('cplusplus')).toContain('/badge/C%2B%2B-')
+    expect(url('homeassistant')).toContain('/badge/Home_Assistant-')
+    expect(url('solidworks')).not.toContain('logo')
+  })
+  it('still draws and saves logos shields lacks', () => {
+    const p = newProject({ tools: ['kicad', 'fusion'] })
+    const md = headerMarkdown(p, shields)
+    expect(md).toContain('img.shields.io/badge/KiCad')
+    expect(md).toContain('assets/readme-badge-fusion.svg')
+    expect(Object.keys(headerImages(p, shields, fonts)).filter((f) => TOOL_FILE.test(f))).toEqual(['readme-badge-fusion.svg'])
   })
 })
 

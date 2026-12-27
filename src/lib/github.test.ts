@@ -4,7 +4,7 @@ import { ConflictError, pullReadme, sendReadme } from './github'
 
 afterEach(() => vi.unstubAllGlobals())
 
-const files = { readme: 'new ✓', light: '<svg>l</svg>', dark: '<svg>d</svg>' }
+const files = { readme: 'new ✓', images: { 'readme-header-light.svg': '<svg>l</svg>', 'readme-header-dark.svg': '<svg>d</svg>' } }
 
 async function setup(initial: Record<string, string>, options = {}) {
   const hub = fakeGitHub(initial, options)
@@ -58,6 +58,12 @@ it('puts images beside a README in a subfolder', async () => {
   const { hub, source } = await setup({ '.github/README.md': 'old' })
   await sendReadme('t', source, files, 'push')
   expect(Object.keys(hub.read('main'))).toContain('.github/assets/readme-header-dark.svg')
+})
+
+it('removes its own unused badges and nothing else', async () => {
+  const { hub, source } = await setup({ 'README.md': 'old', 'assets/readme-badge-rust.svg': 'x', 'assets/photo.svg': 'y', 'docs/readme-badge-rust.svg': 'z' })
+  await sendReadme('t', source, { ...files, images: { 'readme-badge-kicad.svg': 'k' } }, 'push')
+  expect(Object.keys(hub.read('main')).sort()).toEqual(['README.md', 'assets/photo.svg', 'assets/readme-badge-kicad.svg', 'docs/readme-badge-rust.svg'])
 })
 
 it('explains protected branches, other formats and bad tokens', async () => {

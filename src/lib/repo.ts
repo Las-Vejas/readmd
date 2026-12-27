@@ -1,5 +1,6 @@
-import { DARK_FILE, LIGHT_FILE, stripHeader } from './readme'
+import { stripHeader } from './readme'
 import { parseRepo, type Project } from './project'
+import { TOOL_FILE } from './tools'
 
 // The File System Access API is missing from TypeScript's DOM types.
 type Dir = FileSystemDirectoryHandle
@@ -65,10 +66,13 @@ export async function changedOnDisk(repo: OpenRepo) {
   return (await readText(repo.dir, repo.readmeName)) !== repo.onDisk
 }
 
-export async function saveRepo(repo: OpenRepo, readme: string, light: string, dark: string): Promise<OpenRepo> {
+export async function saveRepo(repo: OpenRepo, readme: string, images: Record<string, string>): Promise<OpenRepo> {
   const assets = await repo.dir.getDirectoryHandle('assets', { create: true })
-  await writeText(assets, LIGHT_FILE, light)
-  await writeText(assets, DARK_FILE, dark)
+  for (const [name, svg] of Object.entries(images)) await writeText(assets, name, svg)
+  // Clear out badges this project no longer uses.
+  const present: string[] = []
+  for await (const name of (assets as unknown as { keys(): AsyncIterable<string> }).keys()) present.push(name)
+  for (const name of present) if (TOOL_FILE.test(name) && !(name in images)) await assets.removeEntry(name)
   await writeText(repo.dir, repo.readmeName, readme)
   return { ...repo, onDisk: readme }
 }

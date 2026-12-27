@@ -2,8 +2,8 @@ import { useMemo } from 'react'
 import { renderHeader, toDataUrl, type FontPair } from './lib/header'
 import type { Project } from './lib/project'
 import {
-  CORNERS, FONTS, HEIGHTS, LAYOUTS, PATTERNS, PRESETS, contrast,
-  type CornerId, type FontId, type HeightId, type LayoutId, type Mode, type Palette, type PatternId, type Theme,
+  CORNERS, FONTS, HEIGHTS, LAYOUTS, PATTERNS, PRESETS, TOOL_BADGES, contrast,
+  type CornerId, type FontId, type HeightId, type LayoutId, type Look, type Mode, type Palette, type PatternId, type Theme,
 } from './lib/theme'
 
 interface Props {
@@ -19,12 +19,15 @@ const COLORS: Record<keyof Palette, string> = { bg: 'background', text: 'text', 
 const SAMPLE_HEIGHTS: Record<HeightId, string> = { short: 'short', regular: 'regular', tall: 'tall' }
 const SAMPLE_CORNERS: Record<CornerId, string> = { square: 'square', soft: 'soft', round: 'round' }
 
+const sameLook = (look: Look, theme: Theme) =>
+  (Object.keys(look) as (keyof Look)[]).every((k) => JSON.stringify(look[k]) === JSON.stringify(theme[k]))
+
 export function ThemePanel({ theme, project, fonts, mode, onMode, onChange }: Props) {
   // Every choice is shown as the current project's own header.
   const draw = (t: Theme) => toDataUrl(renderHeader(project, t, mode, fonts[t.font]))
   const samples = useMemo(
     () => ({
-      presets: PRESETS.map((p) => draw(p.theme)),
+      presets: PRESETS.map((p) => draw({ ...theme, ...p.theme })),
       layouts: (Object.keys(LAYOUTS) as LayoutId[]).map((layout) => draw({ ...theme, layout })),
       patterns: (Object.keys(PATTERNS) as PatternId[]).map((pattern) => draw({ ...theme, pattern })),
     }),
@@ -43,7 +46,7 @@ export function ThemePanel({ theme, project, fonts, mode, onMode, onChange }: Pr
           key={String(quiet)}
           legend={quiet ? 'start from something low key' : 'or something bolder'}
           options={PRESETS.map((p, i) => ({ id: p.name, label: p.name.toLowerCase(), src: samples.presets[i], quiet: Boolean(p.quiet) })).filter((o) => o.quiet === quiet)}
-          isActive={(name) => JSON.stringify(PRESETS.find((p) => p.name === name)!.theme) === JSON.stringify(theme)}
+          isActive={(name) => sameLook(PRESETS.find((p) => p.name === name)!.theme, theme)}
           onPick={(name) => onChange(PRESETS.find((p) => p.name === name)!.theme)}
         />
       ))}
@@ -95,6 +98,15 @@ export function ThemePanel({ theme, project, fonts, mode, onMode, onChange }: Pr
       <fieldset>
         <legend>corners</legend>
         <Segments options={SAMPLE_CORNERS satisfies Record<keyof typeof CORNERS, string>} value={theme.corners} onPick={(corners) => onChange({ corners })} label="Corners" />
+      </fieldset>
+      <fieldset>
+        <legend>built with badges</legend>
+        <Segments options={TOOL_BADGES} value={theme.toolBadges} onPick={(toolBadges) => onChange({ toolBadges })} label="built with badges" />
+        <small>
+          {theme.toolBadges === 'shields'
+            ? 'loaded from shields.io each time someone opens your readme. if they’re missing in the preview, shields.io is down. logos it doesn’t have, like fusion 360, are still made by readmd.'
+            : 'saved as images in your repo, so they don’t depend on another site.'}
+        </small>
       </fieldset>
     </div>
   )

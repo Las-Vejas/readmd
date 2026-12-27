@@ -31,6 +31,10 @@ export const FONTS = {
 export const HEIGHTS = { short: 260, regular: 340, tall: 440 } as const
 export const CORNERS = { square: 0, soft: 20, round: 48 } as const
 
+/** Who makes the language, framework and app badges. */
+export const TOOL_BADGES = { drawn: 'made by readmd', shields: 'shields.io' } as const
+
+export type ToolBadgeId = keyof typeof TOOL_BADGES
 export type LayoutId = keyof typeof LAYOUTS
 export type PatternId = keyof typeof PATTERNS
 export type FontId = keyof typeof FONTS
@@ -46,9 +50,13 @@ export interface Theme {
   corners: CornerId
   light: Palette
   dark: Palette
+  toolBadges: ToolBadgeId
 }
 
-export const PRESETS: { name: string; quiet?: boolean; theme: Theme }[] = [
+/** The look a preset sets; where badges come from is left as you chose it. */
+export type Look = Omit<Theme, 'toolBadges'>
+
+export const PRESETS: { name: string; quiet?: boolean; theme: Look }[] = [
   {
     name: 'Playground',
     theme: {

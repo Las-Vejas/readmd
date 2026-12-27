@@ -3,6 +3,7 @@ import { missingGlyphs, type FontPair } from './lib/header'
 import { BADGES, parseRepo, type BadgeId, type Link, type Project } from './lib/project'
 import { OLD_TITLE } from './lib/readme'
 import type { Theme } from './lib/theme'
+import { ToolPicker } from './ToolPicker'
 
 const MAX_ICON = 300_000
 
@@ -71,6 +72,8 @@ export function ProjectPanel({ project, theme, fonts, onChange, onRemove }: Prop
         </div>
       )}
 
+      <ToolPicker selected={project.tools} theme={theme} fonts={fonts} onChange={(tools) => onChange({ tools })} />
+
       <label className="field">
         github repo
         <input
@@ -85,7 +88,7 @@ export function ProjectPanel({ project, theme, fonts, onChange, onRemove }: Prop
         <p className="warning">this repo is private, so its badges will show an error. they only work for public repos.</p>
       )}
       <fieldset disabled={!repoOk}>
-        <legend>badges</legend>
+        <legend>live github badges</legend>
         {!repoOk && <small>add a github repo to turn these on.</small>}
         <div className="checks">
           {(Object.keys(BADGES) as BadgeId[]).map((id) => (

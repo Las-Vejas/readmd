@@ -1,5 +1,5 @@
 import type { GitHubSource } from './project'
-import { DARK_FILE, LIGHT_FILE } from './readme'
+import { TOOL_FILE } from './tools'
 
 const API = 'https://api.github.com'
 export const BRANCH_PREFIX = 'readmd/'
@@ -98,7 +98,11 @@ export async function pullReadme(token: string, fullName: string): Promise<Pulle
   return { path: file.path, sha: file.sha, text: new TextDecoder().decode(bytes) }
 }
 
-export interface Outgoing { readme: string; light: string; dark: string }
+export interface Outgoing {
+  readme: string
+  /** Images by file name within `assets`. */
+  images: Record<string, string>
+}
 export type SendMode = 'push' | 'pr'
 export interface Sent {
   kind: 'unchanged' | 'pushed' | 'pr'
@@ -109,7 +113,7 @@ export interface Sent {
 }
 
 /**
- * Commit the README and both images to the default branch, or to a pull request.
+ * Commit the README and its images to the default branch, or to a pull request.
  * An open readmd pull request gets another commit rather than a second one being opened.
  */
 export async function sendReadme(token: string, source: GitHubSource, files: Outgoing, mode: SendMode): Promise<Sent> {
@@ -144,6 +148,9 @@ export async function sendReadme(token: string, source: GitHubSource, files: Out
   // Images sit beside the README, which may be in .github or docs, so its relative links hold.
   const dir = source.path.includes('/') ? source.path.slice(0, source.path.lastIndexOf('/') + 1) : ''
   const file = { mode: '100644', type: 'blob' }
+  const assets = `${dir}assets`
+  const present: Json = await optional(request(token, `${repo}/contents/${escapePath(assets)}?ref=${parent}`))
+  const unused = (Array.isArray(present) ? present : []).filter((f: Json) => TOOL_FILE.test(f.name) && !(f.name in files.images))
   const base = (await request(token, `${repo}/git/commits/${parent}`)).tree.sha
   const tree = await request(token, `${repo}/git/trees`, {
     method: 'POST',
@@ -151,8 +158,9 @@ export async function sendReadme(token: string, source: GitHubSource, files: Out
       base_tree: base,
       tree: [
         { ...file, path: source.path, sha: readme.sha },
-        { ...file, path: `${dir}assets/${LIGHT_FILE}`, content: files.light },
-        { ...file, path: `${dir}assets/${DARK_FILE}`, content: files.dark },
+        ...Object.entries(files.images).map(([name, svg]) => ({ ...file, path: `${assets}/${name}`, content: svg })),
+        // A null id deletes the file: badges this project no longer uses.
+        ...unused.map((f: Json) => ({ ...file, path: `${assets}/${f.name}`, sha: null })),
       ],
     },
   })
@@ -187,7 +195,7 @@ export async function sendReadme(token: string, source: GitHubSource, files: Out
     method: 'POST',
     body: {
       title: 'Update README header', head: fresh, base: target,
-      body: `Updates the header in \`${source.path}\` and its light and dark images.`,
+      body: `Updates the header in \`${source.path}\` and its images.`,
     },
   })
   return { kind: 'pr', url: pr.html_url, sha: readme.sha }

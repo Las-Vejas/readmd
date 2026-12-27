@@ -4,8 +4,9 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Segments } from './ThemePanel'
 import { toDataUrl } from './lib/header'
 import type { Project } from './lib/project'
-import { extrasHtml, fullReadme } from './lib/readme'
+import { DARK_FILE, LIGHT_FILE, extrasHtml, fullReadme } from './lib/readme'
 import type { Mode, Theme } from './lib/theme'
+import { toolFile } from './lib/tools'
 
 /** Point relative images at the repo, so a pulled README shows them. Private repos still can't. */
 function resolveImages(html: string, project: Project) {
@@ -24,13 +25,14 @@ function resolveImages(html: string, project: Project) {
 interface Props {
   project: Project
   theme: Theme
-  svgs: Record<Mode, string>
+  /** Header and badge images by file name. */
+  images: Record<string, string>
   mode: Mode
   onMode: (mode: Mode) => void
   children: ReactNode
 }
 
-export function Preview({ project, theme, svgs, mode, onMode, children }: Props) {
+export function Preview({ project, theme, images, mode, onMode, children }: Props) {
   const [view, setView] = useState<'preview' | 'markdown'>('preview')
 
   // Wait for a pause in typing, so half-typed repo names don't hit the badge service.
@@ -40,7 +42,7 @@ export function Preview({ project, theme, svgs, mode, onMode, children }: Props)
     return () => clearTimeout(timer)
   }, [project.repo])
 
-  const extrasSafe = useMemo(() => DOMPurify.sanitize(extrasHtml({ ...project, repo }, theme)), [project, repo, theme])
+  const extrasSafe = useMemo(() => DOMPurify.sanitize(extrasHtml({ ...project, repo }, theme, (slug) => toDataUrl(images[toolFile(slug)]))), [project, repo, theme, images])
   const body = useMemo(() => resolveImages(DOMPurify.sanitize(marked.parse(project.body, { async: false, gfm: true })), project), [project.body, project.github])
 
   return (
@@ -54,7 +56,7 @@ export function Preview({ project, theme, svgs, mode, onMode, children }: Props)
         <article className={`readme ${mode}`}>
           <div className="readme-file">{project.github?.path ?? 'README.md'}</div>
           <div className="readme-content" onClick={(e) => (e.target as Element).closest('a') && e.preventDefault()}>
-            <img className="header-image" src={toDataUrl(svgs[mode])} alt={`Header for ${project.name || 'Untitled'}`} />
+            <img className="header-image" src={toDataUrl(images[mode === 'light' ? LIGHT_FILE : DARK_FILE])} alt={`Header for ${project.name || 'Untitled'}`} />
             <div dangerouslySetInnerHTML={{ __html: extrasSafe }} />
             <div dangerouslySetInnerHTML={{ __html: body }} />
           </div>

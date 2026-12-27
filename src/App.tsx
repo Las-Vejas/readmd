@@ -1,13 +1,15 @@
+import { strToU8, zipSync } from 'fflate'
 import { memo, useDeferredValue, useEffect, useMemo, useState } from 'react'
 import { GitHubPanel, type RepoStatus } from './GitHubPanel'
 import { ProjectPanel } from './ProjectPanel'
 import { Preview } from './Preview'
 import { ThemePanel } from './ThemePanel'
+import { headerImages } from './lib/files'
 import { loadFonts } from './lib/fonts'
 import { renderHeader, toDataUrl, type FontPair } from './lib/header'
 import { pullReadme, sendReadme, type Repo, type SendMode } from './lib/github'
 import { initialState, linkedTo, newProject, parseRepo, readState, type Project, type State } from './lib/project'
-import { DARK_FILE, LIGHT_FILE, dropRepeatedTitle, fullReadme, headerMarkdown, stripHeader } from './lib/readme'
+import { dropRepeatedTitle, fullReadme, headerMarkdown, stripHeader } from './lib/readme'
 import { canOpenFolders, changedOnDisk, openRepo, saveRepo, type OpenRepo } from './lib/repo'
 import type { FontId, Mode, Theme } from './lib/theme'
 import { useGitHub } from './useGitHub'
@@ -22,7 +24,7 @@ function restore(): State {
   }
 }
 
-function download(name: string, text: string, type: string) {
+function download(name: string, text: string | Uint8Array<ArrayBuffer>, type: string) {
   const url = URL.createObjectURL(new Blob([text], { type }))
   Object.assign(document.createElement('a'), { href: url, download: name }).click()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
@@ -90,10 +92,7 @@ function Editor({ fonts }: { fonts: Record<FontId, FontPair> }) {
     setState((s) => ({ ...s, projects: [...s.projects, p], activeId: p.id }))
 
   const shelfTheme = useDeferredValue(theme)
-  const svgs = useMemo(
-    () => ({ light: renderHeader(project, theme, 'light', pair), dark: renderHeader(project, theme, 'dark', pair) }),
-    [project, theme, pair],
-  )
+  const images = useMemo(() => headerImages(project, theme, pair), [project, theme, pair])
 
   /** Run a task that may fail, and say so if it does. */
   async function attempt(failure: string, task: () => Promise<void>) {
@@ -130,9 +129,9 @@ function Editor({ fonts }: { fonts: Record<FontId, FontPair> }) {
   const save = () =>
     attempt('saving failed. open the folder again and allow changes when the browser asks.', async () => {
       if ((await changedOnDisk(repo)) && !confirm(`${repo.readmeName} was changed outside readmd since you opened it. Replace it with your version?`)) return
-      const saved = await saveRepo(repo, fullReadme(project, theme), svgs.light, svgs.dark)
+      const saved = await saveRepo(repo, fullReadme(project, theme), images)
       setRepos((r) => ({ ...r, [project.id]: saved }))
-      setNotice({ text: `saved ${repo.readmeName} and two images to ${repo.dir.name}` })
+      setNotice({ text: `saved ${repo.readmeName} and its images to ${repo.dir.name}` })
     })
 
   const copy = () =>
@@ -142,9 +141,9 @@ function Editor({ fonts }: { fonts: Record<FontId, FontPair> }) {
     })
 
   const downloadImages = () => {
-    download(LIGHT_FILE, svgs.light, 'image/svg+xml')
-    download(DARK_FILE, svgs.dark, 'image/svg+xml')
-    setNotice({ text: 'downloaded both images. put them in your repo’s assets folder.' })
+    const files = Object.entries(images).map(([name, svg]) => [`assets/${name}`, strToU8(svg)])
+    download('readmd-images.zip', zipSync(Object.fromEntries(files)), 'application/zip')
+    setNotice({ text: 'downloaded the images. unzip them into your repo.' })
   }
 
   const importBackup = (file: File) =>
@@ -211,7 +210,7 @@ function Editor({ fonts }: { fonts: Record<FontId, FontPair> }) {
       const source = p.github!
       setProgress(`sending ${i + 1} of ${list.length}…`)
       try {
-        const files = { readme: fullReadme(p, theme), light: renderHeader(p, theme, 'light', pair), dark: renderHeader(p, theme, 'dark', pair) }
+        const files = { readme: fullReadme(p, theme), images: headerImages(p, theme, pair) }
         const sent = await sendReadme(token, source, files, sendMode)
         if (sent.kind === 'unchanged') unchanged++
         setState((s) => ({
@@ -304,7 +303,7 @@ function Editor({ fonts }: { fonts: Record<FontId, FontPair> }) {
         )}
       </section>
 
-      <Preview project={project} theme={theme} svgs={svgs} mode={mode} onMode={setMode}>
+      <Preview project={project} theme={theme} images={images} mode={mode} onMode={setMode}>
         {repo ? (
           <button onClick={save} disabled={busy}>save to {repo.dir.name}</button>
         ) : null}
